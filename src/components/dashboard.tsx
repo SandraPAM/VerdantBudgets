@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Transaction, Budget } from '@/lib/types';
 import { initialTransactions, initialBudgets } from '@/lib/data';
 import { Button } from '@/components/ui/button';
@@ -14,11 +14,20 @@ import { AISummary } from './ai-summary';
 import { SummaryCard } from './summary-card';
 import { Logo } from './logo';
 
+// Helper to re-create date objects on the client to avoid hydration mismatch
+const getInitialTransactions = () => initialTransactions.map(t => ({...t, date: new Date(t.date)}));
+
 export default function Dashboard() {
-  const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
+  const [transactions, setTransactions] = useState<Transaction[]>(getInitialTransactions());
   const [budgets, setBudgets] = useState<Budget[]>(initialBudgets);
   const [isAddTransactionOpen, setAddTransactionOpen] = useState(false);
   const [isSetBudgetOpen, setSetBudgetOpen] = useState(false);
+
+  // This ensures that the transactions state with Date objects is only set on the client,
+  // preventing the server/client mismatch.
+  useEffect(() => {
+    setTransactions(getInitialTransactions());
+  }, []);
 
   const totalIncome = transactions
     .filter((t) => t.type === 'income')
