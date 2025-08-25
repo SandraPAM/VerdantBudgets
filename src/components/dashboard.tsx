@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Transaction, Budget } from '@/lib/types';
 import { initialTransactions, initialBudgets } from '@/lib/data';
 import { Button } from '@/components/ui/button';
@@ -13,14 +13,23 @@ import { TransactionsTable } from './transactions-table';
 import { AISummary } from './ai-summary';
 import { SummaryCard } from './summary-card';
 import { Logo } from './logo';
+import { parseISO } from 'date-fns';
 
 export default function Dashboard() {
-  const [transactions, setTransactions] = useState<Transaction[]>(() =>
-    initialTransactions.map((t) => ({ ...t, date: new Date(t.date) }))
-  );
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>(initialBudgets);
   const [isAddTransactionOpen, setAddTransactionOpen] = useState(false);
   const [isSetBudgetOpen, setSetBudgetOpen] = useState(false);
+
+  useEffect(() => {
+    // Initialize transactions on the client-side to avoid hydration mismatch
+    // The mismatch happens because new Date() can be different on server and client due to timezones
+    const parsedTransactions = initialTransactions.map((t) => ({
+      ...t,
+      date: parseISO(t.date),
+    }));
+    setTransactions(parsedTransactions);
+  }, []);
 
   const totalIncome = transactions
     .filter((t) => t.type === 'income')
